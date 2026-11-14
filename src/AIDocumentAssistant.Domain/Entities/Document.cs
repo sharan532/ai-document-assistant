@@ -11,11 +11,12 @@ namespace AIDocumentAssistant.Domain.Entities
         public string FileName { get; private set; } = string.Empty;
         public string ExtractedText { get; private set; } = string.Empty;
         public DateTime UploadedAtUtc { get; private set; } = DateTime.UtcNow;
+        public string IndexingStatus { get; private set; } = "Pending";
 
         private Document()
-            {
-                
-            }
+        {
+
+        }
 
         public Document(string fileName, string extractedText)
         {
@@ -29,6 +30,20 @@ namespace AIDocumentAssistant.Domain.Entities
 
             FileName = fileName;
             ExtractedText = extractedText;
+        }
+
+        public void MarkAsIndexed()
+        {
+            IndexingStatus = "Indexed";
+        }
+
+        public void MarkIndexingFailed()
+        {
+            IndexingStatus = "Failed";
+        }
+        public void MarkIndexingPending()
+        {
+            IndexingStatus = "Pending";
         }
     }
 }

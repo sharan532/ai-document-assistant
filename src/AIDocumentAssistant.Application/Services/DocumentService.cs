@@ -7,10 +7,15 @@ namespace AIDocumentAssistant.Application.Services;
 public class DocumentService : IDocumentService
 {
     private readonly IDocumentRepository _documentRepository;
+    private readonly IAiService _aiService;
+    private readonly IDocumentSearchService _documentSearchService;
 
-    public DocumentService(IDocumentRepository documentRepository)
+    public DocumentService(IDocumentRepository documentRepository,IAiService aiService,
+            IDocumentSearchService documentSearchService)
     {
         _documentRepository = documentRepository;
+         _aiService = aiService;
+         _documentSearchService = documentSearchService;
     }
 
     public async Task<DocumentResponseDto> UploadAsync(
@@ -25,7 +30,8 @@ public class DocumentService : IDocumentService
         {
             Id = document.Id,
             FileName = document.FileName,
-            UploadedAtUtc = document.UploadedAtUtc
+            UploadedAtUtc = document.UploadedAtUtc,
+            IndexingStatus = document.IndexingStatus
         };
     }
 
@@ -40,7 +46,8 @@ public class DocumentService : IDocumentService
         {
             Id = document.Id,
             FileName = document.FileName,
-            UploadedAtUtc = document.UploadedAtUtc
+            UploadedAtUtc = document.UploadedAtUtc,
+            IndexingStatus = document.IndexingStatus
         };
     }
 
@@ -52,7 +59,57 @@ public class DocumentService : IDocumentService
         {
             Id = document.Id,
             FileName = document.FileName,
-            UploadedAtUtc = document.UploadedAtUtc
+            UploadedAtUtc = document.UploadedAtUtc,
+            IndexingStatus = document.IndexingStatus
         }).ToList();
     }
+
+    public async Task<string?> GenerateSummaryAsync(Guid id)
+    {
+        var document = await _documentRepository.GetByIdAsync(id);
+
+        if (document == null)
+            return null;
+
+        return await _aiService.GenerateSummaryAsync(
+            document.ExtractedText);
+    }
+
+    
+    public async Task<AskQuestionResponseDto?> AskQuestionAsync(
+        Guid id,
+        string question)
+    {
+        var document = await _documentRepository.GetByIdAsync(id);
+
+        if (document == null)
+            return null;
+
+        var relevantChunks =
+            await _documentSearchService.SearchRelevantChunksAsync(
+                id,
+                question,
+                topK: 3);
+
+        if (relevantChunks.Count == 0)
+        {
+            return new AskQuestionResponseDto
+            {
+                Answer = "No relevant information was found in this document."
+            };
+        }
+
+        var context = string.Join(
+            "\n\n",
+            relevantChunks.Select(chunk => chunk.Content));
+
+        var answer = await _aiService.AskQuestionAsync(context, question);
+
+        return new AskQuestionResponseDto
+        {
+            Answer = answer,
+            Sources = relevantChunks
+        };
+    }
+
 }

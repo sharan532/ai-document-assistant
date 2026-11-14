@@ -11,6 +11,7 @@
         <tr>
           <th>File Name</th>
           <th>Uploaded At</th>
+          <th>Action</th>
         </tr>
       </thead>
 
@@ -19,9 +20,85 @@
           <tr>
             <td>{{ doc.fileName }}</td>
             <td>{{ doc.uploadedAtUtc | date:'medium' }}</td>
+            <td>
+              <button
+                (click)="generateSummary(doc.id)"
+                [disabled]="isGeneratingSummary">
+                Generate Summary
+              </button>
+            </td>
+            <td>
+                <button (click)="selectDocument(doc.id)">
+                    Select
+                </button>
+            </td>
           </tr>
         }
       </tbody>
     </table>
+        @if (selectedDocumentId) {
+    <p>Document selected. You can now generate a summary or ask questions.</p>
+    }
   }
+
+  @if (isGeneratingSummary) {
+    <p>Generating AI summary... Please wait.</p>
+  }
+
+  @if (!isGeneratingSummary && summary) {
+    <div class="summary-section">
+        <h2>AI Generated Summary</h2>
+        <p>{{ summary }}</p>
+    </div>
+    }
+
+@if (selectedDocumentId) {
+  <section class="question-section">
+    <h2>Ask Questions About This Document</h2>
+
+    <textarea
+      [(ngModel)]="question"
+      placeholder="Ask something about your PDF..."
+      rows="3">
+    </textarea>
+
+    <button
+      type="button"
+      (click)="askQuestion()"
+      [disabled]="isAsking || !question.trim()">
+      {{ isAsking ? 'Thinking...' : 'Ask AI' }}
+    </button>
+
+    @if (isAsking) {
+      <p>Gemini is thinking...</p>
+    }
+
+    @if (answer) {
+      <div class="answer-section">
+        <h3>AI Answer</h3>
+        <p>{{ answer }}</p>
+      </div>
+    }
+  </section>
+}
+
+@if (sources.length > 0) {
+  <div class="sources-section">
+    <h3>Sources used</h3>
+
+    @for (source of sources; track source.chunkIndex) {
+      <div class="source-card">
+        <h4>Chunk {{ source.chunkIndex + 1 }}</h4>
+
+        <p>{{ source.content }}</p>
+
+        <small>
+          Similarity:
+          {{ (source.similarityScore * 100).toFixed(1) }}%
+        </small>
+      </div>
+    }
+  </div>
+}
+
 </section>

@@ -23,25 +23,37 @@ export class DocumentUploadComponent {
   }
 
   upload(): void {
-    if (!this.selectedFile) {
-      this.message = 'Please select a PDF file.';
-      return;
-    }
+  if (!this.selectedFile) return;
 
-    this.isUploading = true;
-    this.message = '';
+  this.isUploading = true;
 
-    this.documentService.uploadDocument(this.selectedFile).subscribe({
-      next: () => {
-        this.message = 'Document uploaded successfully!';
-        this.selectedFile = null;
-        this.isUploading = false;
-        this.uploadCompleted.emit();
+  this.documentService.uploadDocument(this.selectedFile)
+    .subscribe({
+      next: document => {
+        console.log('Document uploaded:', document);
+
+        // Automatically index the uploaded document.
+        this.documentService.indexDocument(document.id)
+          .subscribe({
+            next: result => {
+              console.log('Document indexed:', result);
+              this.isUploading = false;
+              this.uploadCompleted.emit();
+            },
+            error: error => {
+              console.error('Indexing failed:', error);
+              this.isUploading = false;
+              alert(
+                'Document uploaded, but indexing failed. Please retry indexing.'
+              );
+              this.uploadCompleted.emit();
+            }
+          });
       },
-      error: (error) => {
-        this.message = error.error || 'Upload failed. Please try again.';
+      error: error => {
+        console.error('Upload failed:', error);
         this.isUploading = false;
       }
     });
-  }
+}
 }

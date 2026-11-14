@@ -33,4 +33,10 @@ public class DocumentRepository : IDocumentRepository
             .AsNoTracking()
             .ToListAsync();
     }
+
+    public async Task UpdateAsync(Document document)
+    {
+        _context.Documents.Update(document);
+        await _context.SaveChangesAsync();
+    }
 }

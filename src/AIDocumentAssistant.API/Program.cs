@@ -3,6 +3,7 @@ using AIDocumentAssistant.Application.Services;
 using AIDocumentAssistant.Infrastructure.Data;
 using AIDocumentAssistant.Infrastructure.Repositories;
 using AIDocumentAssistant.Infrastructure.Services;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
 
 
@@ -14,6 +15,18 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();
 builder.Services.AddScoped<PdfTextExtractor>();
+builder.Services.AddHttpClient<GeminiAiService>();
+builder.Services.AddScoped<IAiService, GeminiAiService>();
+builder.Services.AddScoped<TextChunker>();
+builder.Services.AddHttpClient<IEmbeddingService, GeminiEmbeddingService>();
+builder.Services.AddScoped<DocumentChunkRepository>();
+builder.Services.AddScoped<IDocumentChunkRepository>(
+    provider => provider.GetRequiredService<DocumentChunkRepository>());
+builder.Services.AddScoped<IDocumentIndexingService, DocumentIndexingService>();
+builder.Services.AddScoped<IDocumentSearchService, DocumentSearchService>();
+builder.Services.AddScoped<IDocumentChunkSearchRepository>(
+    provider => provider.GetRequiredService<DocumentChunkRepository>());
+
 // Add services to the container.
 
 builder.Services.AddControllers();
@@ -29,6 +42,16 @@ builder.Services.AddCors(options =>
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
+});
+
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = 25 * 1024 * 1024;
+});
+
+builder.Services.Configure<FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = 25 * 1024 * 1024;
 });
 
 var app = builder.Build();
