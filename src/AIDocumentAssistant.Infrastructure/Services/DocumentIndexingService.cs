@@ -11,13 +11,15 @@ namespace AIDocumentAssistant.Infrastructure.Services
     public class DocumentIndexingService : IDocumentIndexingService
     {
         private readonly IDocumentRepository _documentRepository;
-        private readonly IDocumentChunkRepository _chunkRepository;
+        // private readonly IDocumentChunkRepository _chunkRepository;
+        private readonly IVectorChunkRepository _chunkRepository;
         private readonly IEmbeddingService _embeddingService;
         private readonly TextChunker _textChunker;
 
         public DocumentIndexingService(
             IDocumentRepository documentRepository,
-            IDocumentChunkRepository chunkRepository,
+            // IDocumentChunkRepository chunkRepository,
+            IVectorChunkRepository chunkRepository,
             IEmbeddingService embeddingService,
             TextChunker textChunker)
         {

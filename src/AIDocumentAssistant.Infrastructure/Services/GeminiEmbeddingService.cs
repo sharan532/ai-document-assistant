@@ -45,7 +45,8 @@ namespace AIDocumentAssistant.Infrastructure.Services
                     new { text }
                 }
             },
-            taskType
+            taskType,
+            outputDimensionality = 768
         };
 
         using var response = await _httpClient.PostAsJsonAsync(

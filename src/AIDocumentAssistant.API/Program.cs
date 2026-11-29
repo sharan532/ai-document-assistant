@@ -5,12 +5,18 @@ using AIDocumentAssistant.Infrastructure.Repositories;
 using AIDocumentAssistant.Infrastructure.Services;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
+using Pgvector.EntityFrameworkCore;
 
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddDbContext<VectorDbContext>(options =>
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("VectorConnection"),
+        npgsql => npgsql.UseVector()));
 
 builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();
@@ -26,7 +32,7 @@ builder.Services.AddScoped<IDocumentIndexingService, DocumentIndexingService>();
 builder.Services.AddScoped<IDocumentSearchService, DocumentSearchService>();
 builder.Services.AddScoped<IDocumentChunkSearchRepository>(
     provider => provider.GetRequiredService<DocumentChunkRepository>());
-
+builder.Services.AddScoped<IVectorChunkRepository, PostgresVectorChunkRepository>();
 // Add services to the container.
 
 builder.Services.AddControllers();
